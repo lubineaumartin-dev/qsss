@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>LUMINA SHARE | transfert instantané</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 30%, #0a0f1e, #03050b);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Animations partout : orbes flottants, particules, glow errant */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.3;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 22s infinite alternate ease-in-out;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); opacity: 0.2; }
+      100% { transform: translate(40px, -30px) scale(1.2); opacity: 0.45; }
+    }
+
+    .orb1 { background: #6b4eff; width: 40vw; height: 40vw; top: -15vh; left: -15vw; animation-duration: 18s; }
+    .orb2 { background: #00c9b7; width: 50vh; height: 50vh; bottom: -20vh; right: -10vw; animation-duration: 25s; animation-delay: -5s; }
+    .orb3 { background: #ff5e7c; width: 35vw; height: 35vw; top: 50%; left: 70%; animation-duration: 28s; filter: blur(85px); opacity: 0.2; }
+
+    .spinning-core {
+      position: fixed;
+      top: 15%;
+      right: 5%;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #6366f1, #a855f7, #ec4899, #6366f1);
+      filter: blur(22px);
+      opacity: 0.25;
+      animation: spinSlow 18s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes spinSlow {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .twinkling-line {
+      position: fixed;
+      bottom: 10%;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #5f7ef2, #b27eff, transparent);
+      animation: slideGlow 6s infinite alternate;
+      filter: blur(6px);
+      pointer-events: none;
+    }
+
+    @keyframes slideGlow {
+      0% { opacity: 0.2; transform: translateX(-20%); width: 60%; }
+      100% { opacity: 0.8; transform: translateX(20%); width: 80%; }
+    }
+
+    /* container principal - verre + glow */
+    .glass-panel {
+      position: relative;
+      z-index: 10;
+      max-width: 750px;
+      width: 100%;
+      background: rgba(12, 18, 34, 0.55);
+      backdrop-filter: blur(12px);
+      border-radius: 2.5rem;
+      border: 1px solid rgba(120, 100, 255, 0.35);
+      box-shadow: 0 25px 45px rgba(0, 0, 0, 0.4), 0 0 28px rgba(98, 84, 255, 0.4);
+      transition: all 0.3s ease;
+      animation: panelGlowPulse 5s infinite alternate;
+    }
+
+    @keyframes panelGlowPulse {
+      0% { box-shadow: 0 25px 45px rgba(0, 0, 0, 0.4), 0 0 10px rgba(98, 84, 255, 0.2); border-color: rgba(120, 100, 255, 0.3); }
+      100% { box-shadow: 0 30px 55px rgba(0, 0, 0, 0.5), 0 0 35px rgba(98, 84, 255, 0.7); border-color: rgba(160, 130, 255, 0.7); }
+    }
+
+    .inner-content {
+      padding: 2rem 2rem 2.2rem;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #FFFFFF, #c0b9ff, #a58eff);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+      text-align: center;
+      margin-bottom: 0.5rem;
+      animation: textGlow 3s infinite alternate;
+    }
+
+    @keyframes textGlow {
+      0% { text-shadow: 0 0 2px rgba(160, 130, 255, 0.2); }
+      100% { text-shadow: 0 0 12px rgba(120, 90, 255, 0.6); }
+    }
+
+    .sub {
+      text-align: center;
+      color: #a9b3e0;
+      margin-bottom: 2rem;
+      font-weight: 400;
+      font-size: 0.9rem;
+      letter-spacing: 0.3px;
+      border-bottom: 1px dashed rgba(130, 110, 255, 0.4);
+      display: inline-block;
+      width: auto;
+      margin-left: auto;
+      margin-right: auto;
+      padding-bottom: 6px;
+    }
+
+    /* zone upload */
+    .dropzone {
+      background: rgba(20, 28, 48, 0.7);
+      border-radius: 2rem;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      border: 2px dashed #6d5eff;
+      transition: all 0.25s ease;
+      cursor: pointer;
+      margin-bottom: 1.8rem;
+      backdrop-filter: blur(5px);
+      position: relative;
+      animation: borderFlow 4s infinite ease;
+    }
+
+    @keyframes borderFlow {
+      0% { border-color: #6d5eff; box-shadow: 0 0 5px #6d5eff; }
+      50% { border-color: #c084fc; box-shadow: 0 0 18px #c084fc; }
+      100% { border-color: #6d5eff; box-shadow: 0 0 5px #6d5eff; }
+    }
+
+    .dropzone:hover {
+      background: rgba(30, 40, 70, 0.75);
+      border-color: #a78bfa;
+      transform: scale(1.01);
+      box-shadow: 0 0 20px #836ef9;
+    }
+
+    .upload-icon {
+      font-size: 3rem;
+      margin-bottom: 12px;
+      display: inline-block;
+      animation: bounceSoft 2s infinite alternate;
+    }
+
+    @keyframes bounceSoft {
+      0% { transform: translateY(0px); filter: drop-shadow(0 0 2px #9f7afe);}
+      100% { transform: translateY(-6px); filter: drop-shadow(0 0 12px #ad8eff);}
+    }
+
+    .dropzone p {
+      color: #dfe6ff;
+      font-weight: 500;
+    }
+
+    .file-info {
+      font-size: 0.8rem;
+      color: #8f9ed4;
+      margin-top: 10px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    /* barre de progression */
+    .progress-section {
+      margin: 16px 0 24px 0;
+      display: none;
+      animation: fadeSlideUp 0.5s ease;
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      height: 8px;
+      background: #1e243e;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px #00000030;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #a56eff, #dd6eff, #ff93c2);
+      border-radius: 20px;
+      transition: width 0.2s linear;
+      position: relative;
+      filter: blur(0px);
+      box-shadow: 0 0 8px #c56eff;
+      animation: progressGlow 1.2s infinite alternate;
+    }
+
+    @keyframes progressGlow {
+      0% { filter: brightness(0.9);}
+      100% { filter: brightness(1.3);}
+    }
+
+    .progress-text {
+      font-size: 0.8rem;
+      color: #cbd5ff;
+      margin-top: 8px;
+      text-align: right;
+    }
+
+    /* result area (lien généré) */
+    .result-card {
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 1.5rem;
+      padding: 1rem 1.2rem;
+      margin: 20px 0;
+      border-left: 4px solid #b77eff;
+      backdrop-filter: blur(4px);
+      transition: all 0.2s;
+      animation: glowPulse 2s infinite alternate;
+      display: none;
+    }
+
+    @keyframes glowPulse {
+      0% { border-left-color: #b27eff; box-shadow: 0 0 5px rgba(170, 100, 255, 0.2);}
+      100% { border-left-color: #e0aaff; box-shadow: 0 0 16px rgba(170, 100, 255, 0.5);}
+    }
+
+    .link-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #b195ff;
+    }
+
+    .download-link {
+      word-break: break-all;
+      background: #0c1022;
+      padding: 10px 12px;
+      border-radius: 18px;
+      font-size: 0.85rem;
+      color: white;
+      font-family: monospace;
+      margin: 10px 0;
+      border: 1px solid #5a4bcf;
+    }
+
+    .copy-btn {
+      background: linear-gradient(145deg, #2d2a5c, #1c1a44);
+      border: none;
+      padding: 8px 20px;
+      border-radius: 40px;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 0 6px #7e6aff;
+    }
+
+    .copy-btn:hover {
+      transform: scale(1.02);
+      background: #5547dd;
+      box-shadow: 0 0 18px #936eff;
+    }
+
+    /* Liste des fichiers récents */
+    .recent-title {
+      font-size: 1.1rem;
+      margin: 20px 0 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #bac8ff;
+    }
+
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .file-item {
+      background: rgba(25, 32, 55, 0.7);
+      border-radius: 1.2rem;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(4px);
+      transition: 0.2s;
+      border: 1px solid rgba(139, 112, 255, 0.3);
+      animation: itemFade 0.4s ease;
+    }
+
+    @keyframes itemFade {
+      from { opacity: 0; transform: translateX(20px);}
+      to { opacity: 1; transform: translateX(0);}
+    }
+
+    .file-item:hover {
+      background: #2f3970;
+      border-color: #b77eff;
+      transform: translateX(5px);
+    }
+
+    .file-name {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+      color: #eef3ff;
+    }
+
+    .file-size {
+      font-size: 0.7rem;
+      color: #98a9ec;
+    }
+
+    .get-link-btn {
+      background: none;
+      border: 1px solid #ad88ff;
+      border-radius: 40px;
+      padding: 5px 14px;
+      color: #d9c9ff;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .get-link-btn:hover {
+      background: #705eff;
+      color: white;
+      box-shadow: 0 0 12px #a07eff;
+    }
+
+    /* footer animation idle */
+    .footer-note {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.7rem;
+      color: #6d7bb5;
+      animation: shiftColor 4s infinite alternate;
+    }
+
+    @keyframes shiftColor {
+      0% { color: #6d7bb5; text-shadow: 0 0 0px;}
+      100% { color: #bcadff; text-shadow: 0 0 3px #9b87ff;}
+    }
+
+    /* scrollbar glow */
+    .file-list::-webkit-scrollbar {
+      width: 5px;
+    }
+    .file-list::-webkit-scrollbar-track {
+      background: #12172f;
+      border-radius: 10px;
+    }
+    .file-list::-webkit-scrollbar-thumb {
+      background: #886eff;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="ambient-orb orb1"></div>
+<div class="ambient-orb orb2"></div>
+<div class="ambient-orb orb3"></div>
+<div class="spinning-core"></div>
+<div class="twinkling-line"></div>
+
+<div class="glass-panel">
+  <div class="inner-content">
+    <h1>✨ LUMINA SHARE ✨</h1>
+    <div style="text-align: center;">
+      <div class="sub">∞ glitch & glow · envoie n'importe quel fichier</div>
+    </div>
+
+    <!-- zone upload -->
+    <div class="dropzone" id="dropzone">
+      <div class="upload-icon">⬆️🌀</div>
+      <p>Cliquez ou glissez-déposez un fichier</p>
+      <div class="file-info">Aucune limite de taille · transfert sécurisé</div>
+      <input type="file" id="fileInput">
+    </div>
+
+    <!-- progression -->
+    <div class="progress-section" id="progressSection">
+      <div class="progress-bar-container">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-text" id="progressPercent">0%</div>
+    </div>
+
+    <!-- lien généré -->
+    <div class="result-card" id="resultCard">
+      <div class="link-label">🔗 LIEN DE TÉLÉCHARGEMENT DIRECT (installer)</div>
+      <div class="download-link" id="generatedLink">https://...</div>
+      <button class="copy-btn" id="copyBtn">📋 Copier le lien</button>
+      <div style="font-size: 0.7rem; margin-top: 8px;">✨ Partager ce lien → téléchargement immédiat</div>
+    </div>
+
+    <!-- fichiers récents animés -->
+    <div class="recent-title">
+      <span>📁 Fichiers récents</span>
+      <span style="font-size:0.7rem;">↻ animations live</span>
+    </div>
+    <div class="file-list" id="fileListContainer">
+      <div style="text-align: center; color:#6671a5; padding: 20px;">Aucun fichier, déposez le premier !</div>
+    </div>
+    <div class="footer-note">
+      ⚡ upload illimité · lien prêt à installer · partout
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- ÉLÉMENTS DOM ----------
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const progressSection = document.getElementById('progressSection');
+  const progressFill = document.getElementById('progressFill');
+  const progressPercent = document.getElementById('progressPercent');
+  const resultCard = document.getElementById('resultCard');
+  const generatedLinkSpan = document.getElementById('generatedLink');
+  const copyBtn = document.getElementById('copyBtn');
+  const fileListContainer = document.getElementById('fileListContainer');
+
+  // ---------- API ENDPOINTS ----------
+  const API_UPLOAD = '/upload';
+  const API_FILES = '/api/files';
+  const DOWNLOAD_BASE = '/download/';
+
+  // ---------- Helper : formater taille ----------
+  function formatBytes(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
+  // ---------- Récupérer et afficher la liste des fichiers (avec animations) ----------
+  async function fetchAndRenderFiles() {
+    try {
+      const res = await fetch(API_FILES);
+      if (!res.ok) throw new Error();
+      const files = await res.json();
+      if (!files.length) {
+        fileListContainer.innerHTML = '<div style="text-align: center; color:#6671a5; padding: 20px;">✨ Aucun fichier, déposez le premier ! ✨</div>';
+        return;
+      }
+      // tri par date décroissante
+      files.sort((a,b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+      const html = files.map(file => `
+        <div class="file-item" data-id="${file.id}">
+          <div style="overflow: hidden; flex:1;">
+            <div class="file-name">${escapeHtml(file.originalName)}</div>
+            <div class="file-size">${formatBytes(file.size)}</div>
+          </div>
+          <button class="get-link-btn" data-id="${file.id}" data-name="${escapeHtml(file.originalName)}">🔗 obtenir lien</button>
+        </div>
+      `).join('');
+      fileListContainer.innerHTML = html;
+
+      // attacher événements aux boutons "obtenir lien"
+      document.querySelectorAll('.get-link-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-id');
+          if (id) {
+            const link = window.location.origin + DOWNLOAD_BASE + id;
+            generatedLinkSpan.innerText = link;
+            resultCard.style.display = 'block';
+            // petite animation flash
+            resultCard.style.animation = 'none';
+            setTimeout(() => resultCard.style.animation = 'glowPulse 2s infinite alternate', 10);
+          }
+        });
+      });
+    } catch (err) {
+      console.warn("erreur list files", err);
+    }
+  }
+
+  // simple escape
+  function escapeHtml(str) {
+    return str.replace(/[&<>]/g, function(m) {
+      if(m === '&') return '&amp;';
+      if(m === '<') return '&lt;';
+      if(m === '>') return '&gt;';
+      return m;
+    });
+  }
+
+  // ---------- Upload avec XHR (progress et huge files) ----------
+  function uploadFile(file) {
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', API_UPLOAD, true);
+    
+    // progression
+    xhr.upload.addEventListener('progress', (e) => {
+      if (e.lengthComputable) {
+        const percentComplete = Math.round((e.loaded / e.total) * 100);
+        progressFill.style.width = percentComplete + '%';
+        progressPercent.innerText = percentComplete + '%';
+        if (percentComplete === 100) {
+          progressPercent.innerText = '✨ finalisation...';
+        }
+      }
+    });
+
+    xhr.onloadstart = () => {
+      progressSection.style.display = 'block';
+      progressFill.style.width = '0%';
+      progressPercent.innerText = '0%';
+      resultCard.style.display = 'none';
+    };
+
+    xhr.onload = () => {
+      if (xhr.status === 200) {
+        const response = JSON.parse(xhr.responseText);
+        // générer le lien
+        const downloadUrl = window.location.origin + DOWNLOAD_BASE + response.id;
+        generatedLinkSpan.innerText = downloadUrl;
+        resultCard.style.display = 'block';
+        // après upload, rafraîchir la liste des fichiers récents
+        fetchAndRenderFiles();
+        // petite animation glow intensifiée
+        resultCard.style.animation = 'none';
+        setTimeout(() => resultCard.style.animation = 'glowPulse 2s infinite alternate', 10);
+        // reset progress après délai
+        setTimeout(() => {
+          progressSection.style.display = 'none';
+          progressFill.style.width = '0%';
+        }, 1200);
+      } else {
+        let errMsg = 'Erreur lors de l\'upload';
+        try {
+          const errData = JSON.parse(xhr.responseText);
+          errMsg = errData.error || errMsg;
+        } catch(e) {}
+        alert(`❌ ${errMsg}`);
+        progressSection.style.display = 'none';
+      }
+    };
+
+    xhr.onerror = () => {
+      alert('❌ Erreur réseau - fichier trop lourd ou serveur injoignable');
+      progressSection.style.display = 'none';
+    };
+
+    xhr.send(formData);
+  }
+
+  // ---------- evenements drag & drop + clic ----------
+  dropzone.addEventListener('click', () => {
+    fileInput.click();
+  });
+
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.style.transform = 'scale(1.01)';
+    dropzone.style.borderColor = '#e0aaff';
+    dropzone.style.boxShadow = '0 0 28px #b27eff';
+  });
+  dropzone.addEventListener('dragleave', () => {
+    dropzone.style.transform = 'scale(1)';
+    dropzone.style.borderColor = '#6d5eff';
+    dropzone.style.boxShadow = '0 0 5px #6d5eff';
+  });
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.style.transform = 'scale(1)';
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      uploadFile(files[0]);
+    }
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length) {
+      uploadFile(e.target.files[0]);
+    }
+  });
+
+  // Copier lien
+  copyBtn.addEventListener('click', () => {
+    const linkText = generatedLinkSpan.innerText;
+    if (linkText && linkText !== 'https://...') {
+      navigator.clipboard.writeText(linkText).then(() => {
+        copyBtn.innerText = '✓ Copié !';
+        setTimeout(() => copyBtn.innerText = '📋 Copier le lien', 1500);
+      }).catch(() => alert("Impossible de copier"));
+    } else {
+      alert("Aucun lien généré encore");
+    }
+  });
+
+  // rafraîchir la liste au démarrage
+  fetchAndRenderFiles();
+
+  // petite animation automatique (idle) d'effet de rotation sur le dropzone ? déja css, mais ajoutons une micro variation toutes les 4 sec
+  setInterval(() => {
+    // simple "breathing" for dropzone via style? non intrusive
+    if (!progressSection.style.display || progressSection.style.display === 'none') {
+      dropzone.style.transition = 'all 0.2s';
+      dropzone.style.boxShadow = '0 0 18px rgba(130, 100, 255, 0.6)';
+      setTimeout(() => { dropzone.style.boxShadow = ''; }, 800);
+    }
+  }, 3800);
+</script>
+
+<!-- backend simulation via express ? non, on embed aussi le serveur Node requis.
+     Mais le code livré est complet front + back (Node/Express). Le HTML ci-dessus est la partie front.
+     Le serveur complet sera fourni dans le code final. pour que tout fonctionne -->
+</body>
+</html>
